@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  
+  --color-primary: #2563eb;
+  --color-primary-soft: rgba(37, 99, 235, 0.1);
+  --color-navy: #0f172a;
+  --color-gold: #f59e0b;
+}
+
+@layer base {
+  body {
+    @apply font-sans bg-[#f8fafd] text-slate-900 selection:bg-blue-100;
+  }
+
+  /* Sleek Scrollbars */
+  ::-webkit-scrollbar {
+    @apply w-1.5 h-1.5;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-slate-300 rounded-full hover:bg-slate-400 transition-colors;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-white border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-md rounded-[2rem];
+  }
+
+  .micro-label {
+    @apply text-[10px] font-black uppercase tracking-[2px] text-slate-400;
+  }
+
+  .nav-link {
+    @apply flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 text-slate-500 hover:text-navy hover:bg-slate-100 hover:translate-x-1;
+  }
+
+  .nav-link-active {
+    @apply bg-blue-600 text-white shadow-xl shadow-blue-600/30 font-bold translate-x-2 rounded-2xl p-4;
+  }
+
+  .btn-primary {
+    @apply bg-blue-600 text-white px-6 py-3 rounded-2xl font-bold shadow-lg shadow-blue-600/20 hover:bg-blue-700 hover:shadow-xl active:scale-[0.98] transition-all;
+  }
+
+  .preview-paper {
+    width: 210mm;
+    min-height: 297mm;
+    background: white;
+    margin: 0 auto;
+    box-shadow: 0 40px 80px -20px rgba(0,0,0,0.15);
+    padding: 20mm;
+    @apply rounded-xl border border-slate-100;
+  }
+
+  .animate-entry {
+    animation: entry 0.6s cubic-bezier(0.2, 0, 0, 1) forwards;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
+
+@keyframes entry {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}

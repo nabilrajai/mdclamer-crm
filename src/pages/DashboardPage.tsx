@@ -109,11 +109,18 @@ const DashboardPage = () => {
       </div>
 
       {/* Primary KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-8">
         <KpiCard title="Chiffre d'Affaires" value={data.total_revenue.toLocaleString()} prefix="DH " icon="ti-currency-dollar" color="bg-blue-600 text-white" />
         <KpiCard title="Volume Leads" value={data.total_orders} icon="ti-shopping-cart" color="bg-amber-500 text-white" />
         <KpiCard title="Taux de Conf." value={data.confirmation_rate} suffix="%" icon="ti-circle-check" color="bg-emerald-500 text-white" />
         <KpiCard title="Budget Dépensé" value={data.total_ads_spend.toLocaleString()} prefix="DH " icon="ti-chart-line" color="bg-slate-900 text-white" />
+        <KpiCard 
+          title="ROI Global" 
+          value={data.total_ads_spend > 0 ? (((data.total_revenue - data.total_ads_spend) / data.total_ads_spend) * 100).toFixed(0) : 0} 
+          suffix="%" 
+          icon="ti-trending-up" 
+          color="bg-indigo-600 text-white" 
+        />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 md:gap-10">

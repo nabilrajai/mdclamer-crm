@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { motion } from 'motion/react';
 import { clsx } from 'clsx';
@@ -10,6 +11,7 @@ const CampaignsPage = () => {
   const [searchTerm, setSearchTerm] = React.useState('');
   const [activePlatform, setActivePlatform] = React.useState('toutes');
   const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const navigate = useNavigate();
 
   const fetchCampaigns = async () => {
     setLoading(true);
@@ -112,7 +114,8 @@ const CampaignsPage = () => {
           <motion.div 
             key={camp.id}
             whileHover={{ y: -5, scale: 1.02 }}
-            className="glass-card overflow-hidden flex flex-col group transition-all"
+            onClick={() => navigate(`/campaigns/${camp.id}`)}
+            className="glass-card overflow-hidden flex flex-col group transition-all cursor-pointer"
           >
             <div className="p-8 flex-1">
               <div className="flex justify-between items-start mb-6">
@@ -152,13 +155,13 @@ const CampaignsPage = () => {
 
             <div className="bg-slate-50/80 p-6 grid grid-cols-2 gap-4 border-t border-slate-100 backdrop-blur-sm">
               <button 
-                onClick={() => handleSyncLeads(camp.id)}
+                onClick={(e) => { e.stopPropagation(); handleSyncLeads(camp.id); }}
                 className="py-3 rounded-xl bg-white border border-slate-100 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-blue-600 hover:shadow-lg transition-all"
               >
                 Sync Leads
               </button>
               <button 
-                onClick={() => handleSyncAds(camp.id)}
+                onClick={(e) => { e.stopPropagation(); handleSyncAds(camp.id); }}
                 className="py-3 rounded-xl bg-white border border-slate-100 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-amber-500 hover:shadow-lg transition-all"
               >
                 Sync Ads

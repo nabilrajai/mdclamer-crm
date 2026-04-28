@@ -125,52 +125,60 @@ const LeadDrawer: React.FC<LeadDrawerProps> = ({ lead, isOpen, onClose, onStatus
             className="fixed inset-0 bg-navy/20 backdrop-blur-md z-[100]"
           />
           <motion.div 
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className="fixed right-0 top-0 h-full w-full sm:max-w-2xl bg-white shadow-2xl z-[101] flex flex-col sm:my-4 sm:mr-4 sm:rounded-[2.5rem] border border-slate-100 overflow-hidden"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            transition={{ type: 'spring', damping: 30, stiffness: 300, mass: 0.8 }}
+            className="fixed inset-0 bg-white z-[101] flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="p-6 md:p-10 bg-white border-b border-slate-50 flex items-center justify-between">
-              <div className="flex items-center gap-4 md:gap-6">
-                <div className="relative">
-                   <img src={`https://api.dicebear.com/7.x/initials/svg?seed=${lead.full_name}`} className="w-12 h-12 md:w-16 md:h-16 rounded-[1rem] md:rounded-[1.5rem] shadow-xl shadow-slate-200" />
-                   <div className="absolute -bottom-1 -right-1 w-4 h-4 md:w-5 md:h-5 bg-emerald-500 border-2 md:border-4 border-white rounded-full"></div>
+            <div className="p-6 md:p-10 lg:p-12 bg-white border-b border-slate-50 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-4 md:gap-8">
+                <div className="relative shrink-0">
+                   <img src={`https://api.dicebear.com/7.x/initials/svg?seed=${lead.full_name}`} className="w-14 h-14 md:w-20 md:h-20 rounded-2xl md:rounded-[2rem] shadow-2xl shadow-slate-200" />
+                   <div className="absolute -bottom-1 -right-1 w-4 h-4 md:w-6 md:h-6 bg-emerald-500 border-2 md:border-4 border-white rounded-full"></div>
                 </div>
-                <div>
-                  <h2 className="text-xl md:text-2xl font-black text-navy tracking-tight truncate max-w-[150px] md:max-w-none">{lead.full_name}</h2>
-                  <p className="micro-label text-blue-600 mt-1 flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
-                    Traitement en cours
-                  </p>
+                <div className="min-w-0">
+                  <h2 className="text-xl md:text-3xl font-black text-navy tracking-tight truncate">{lead.full_name}</h2>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-1 md:mt-2">
+                    <p className="micro-label text-blue-600 flex items-center gap-2 whitespace-nowrap">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
+                      ID: #{lead.id}
+                    </p>
+                    <span className="hidden md:block w-1 h-1 bg-slate-200 rounded-full"></span>
+                    <p className="micro-label text-slate-400 font-bold uppercase tracking-widest leading-none bg-slate-100 px-3 py-1 rounded-lg truncate max-w-[150px] md:max-w-none">
+                      {lead.campaign?.name || 'Campagne Directe'}
+                    </p>
+                  </div>
                 </div>
               </div>
               <button 
                 onClick={onClose}
-                className="w-10 h-10 md:w-12 md:h-12 flex items-center justify-center rounded-xl bg-slate-50 text-slate-400 hover:text-navy transition-all"
+                className="w-12 h-12 md:w-16 md:h-16 flex items-center justify-center rounded-2xl bg-slate-50 text-slate-400 hover:text-navy hover:bg-white hover:shadow-xl transition-all border border-transparent hover:border-slate-100 group shrink-0"
               >
-                <i className="ti ti-x text-xl md:text-2xl"></i>
+                <i className="ti ti-x text-2xl md:text-3xl group-hover:rotate-90 transition-transform"></i>
               </button>
             </div>
 
             {/* Tabs */}
-            <div className="flex bg-slate-50/50 p-1.5 md:p-2 mx-4 md:mx-10 mt-4 rounded-xl md:rounded-[1.5rem] border border-slate-100 overflow-x-auto scrollbar-hide">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={clsx(
-                    "flex-1 flex items-center justify-center gap-2 py-2.5 md:py-3 px-3 md:px-4 text-[9px] md:text-[10px] font-black uppercase tracking-widest transition-all rounded-lg md:rounded-xl whitespace-nowrap min-w-[80px] md:min-w-0",
-                    activeTab === tab.id 
-                      ? "bg-white text-blue-600 shadow-sm border border-slate-100" 
-                      : "text-slate-400 hover:text-navy"
-                  )}
-                >
-                  <i className={clsx("ti text-lg", tab.icon)}></i>
-                  <span className="hidden sm:inline">{tab.label}</span>
-                </button>
-              ))}
+            <div className="px-6 md:px-10 lg:px-12 pt-4 bg-white shrink-0">
+              <div className="flex bg-slate-50/50 p-1.5 md:p-2 rounded-xl md:rounded-[1.5rem] border border-slate-100 overflow-x-auto scrollbar-hide no-scrollbar">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={clsx(
+                      "flex-1 flex items-center justify-center gap-2 py-2.5 md:py-3 px-3 md:px-4 text-[9px] md:text-[10px] font-black uppercase tracking-widest transition-all rounded-lg md:rounded-xl whitespace-nowrap min-w-[100px] md:min-w-0",
+                      activeTab === tab.id 
+                        ? "bg-white text-blue-600 shadow-sm border border-slate-100" 
+                        : "text-slate-400 hover:text-navy"
+                    )}
+                  >
+                    <i className={clsx("ti text-lg", tab.icon)}></i>
+                    <span>{tab.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Content Area */}
@@ -241,6 +249,22 @@ const LeadDrawer: React.FC<LeadDrawerProps> = ({ lead, isOpen, onClose, onStatus
                        </div>
                     </div>
                   </div>
+
+                  {lead.extra_data && Object.keys(lead.extra_data).length > 0 && (
+                    <div className="p-6 md:p-8 rounded-2xl md:rounded-[2rem] border border-slate-100 bg-amber-50/30 space-y-6">
+                      <h4 className="micro-label text-amber-600 flex items-center gap-2">
+                         <i className="ti ti-database text-lg"></i> Champs Personnalisés
+                      </h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {Object.entries(lead.extra_data).map(([key, value]: [string, any]) => (
+                          <div key={key} className="space-y-1">
+                            <p className="micro-label opacity-40 capitalize">{key.replace(/_/g, ' ')}</p>
+                            <p className="text-sm font-black text-navy">{String(value)}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   
                   <div className="pt-4">
                      <button 

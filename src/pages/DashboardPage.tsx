@@ -38,82 +38,98 @@ const KpiCard = ({ title, value, icon, color, prefix = '', suffix = '' }: any) =
 
 const DashboardPage = () => {
   const [data, setData] = React.useState<any>(null);
+  const [campaigns, setCampaigns] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [timeframe, setTimeframe] = React.useState<'today' | 'week' | 'month'>('today');
+  const [selectedCampaign, setSelectedCampaign] = React.useState<string>('all');
 
   React.useEffect(() => {
-    const fetchKPIs = async () => {
+    const fetchData = async () => {
       setLoading(true);
       try {
-        let params = {};
+        let params: any = { campaign_id: selectedCampaign !== 'all' ? selectedCampaign : undefined };
         const today = new Date().toISOString().split('T')[0];
         
         if (timeframe === 'today') {
-          params = { date_from: today, date_to: today };
+          params.date_from = today;
+          params.date_to = today;
         } else if (timeframe === 'week') {
           const lastWeek = new Date();
           lastWeek.setDate(lastWeek.getDate() - 7);
-          params = { date_from: lastWeek.toISOString().split('T')[0] };
+          params.date_from = lastWeek.toISOString().split('T')[0];
         } else if (timeframe === 'month') {
           const lastMonth = new Date();
           lastMonth.setMonth(lastMonth.getMonth() - 1);
-          params = { date_from: lastMonth.toISOString().split('T')[0] };
+          params.date_from = lastMonth.toISOString().split('T')[0];
         }
 
-        const res = await api.get('/dashboard/kpis', { params });
-        setData(res.data);
+        const [kpiRes, campaignsRes] = await Promise.all([
+          api.get('/dashboard/kpis', { params }),
+          api.get('/campaigns')
+        ]);
+        
+        setData(kpiRes.data);
+        setCampaigns(campaignsRes.data);
       } catch (err) {
         console.error(err);
       } finally {
         setLoading(false);
       }
     };
-    fetchKPIs();
-  }, [timeframe]);
+    fetchData();
+  }, [timeframe, selectedCampaign]);
 
-  if (loading) return <div className="p-10 animate-pulse text-slate-400 font-bold uppercase tracking-widest text-xs">Initialisation du système...</div>;
+  if (loading && !data) return <div className="p-10 animate-pulse text-slate-400 font-bold uppercase tracking-widest text-xs">Initialisation du système...</div>;
 
-  const COLORS = ['#2563eb', '#f59e0b', '#10b981', '#f43f5e'];
+  const netProfit = (data?.total_revenue || 0) - (data?.total_ads_spend || 0);
+  const cpl = (data?.total_orders || 0) > 0 ? (data.total_ads_spend / data.total_orders).toFixed(2) : 0;
 
   return (
     <div className="p-4 md:p-10 space-y-6 md:space-y-10 max-w-[1600px] mx-auto animate-entry">
       {/* Header Area */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div>
           <h1 className="text-3xl md:text-4xl font-black text-navy tracking-tight">Vue d'ensemble</h1>
           <p className="text-slate-400 font-medium mt-2">Bienvenue sur votre console de pilotage MDCLAMER.</p>
         </div>
-        <div className="flex bg-white p-1.5 rounded-[1.2rem] shadow-sm border border-slate-100 overflow-x-auto whitespace-nowrap">
-           <button 
-            onClick={() => setTimeframe('today')}
-            className={clsx(
-              "px-4 md:px-6 py-2 content-center rounded-xl text-[10px] md:text-xs font-black uppercase tracking-wider transition-all",
-              timeframe === 'today' ? "bg-slate-900 text-white shadow-lg" : "text-slate-400 hover:text-navy"
-            )}
-           >Aujourd'Hui</button>
-           <button 
-            onClick={() => setTimeframe('week')}
-            className={clsx(
-              "px-4 md:px-6 py-2 content-center rounded-xl text-[10px] md:text-xs font-black uppercase tracking-wider transition-all",
-              timeframe === 'week' ? "bg-slate-900 text-white shadow-lg" : "text-slate-400 hover:text-navy"
-            )}
-           >Semaine</button>
-           <button 
-            onClick={() => setTimeframe('month')}
-            className={clsx(
-              "px-4 md:px-6 py-2 content-center rounded-xl text-[10px] md:text-xs font-black uppercase tracking-wider transition-all",
-              timeframe === 'month' ? "bg-slate-900 text-white shadow-lg" : "text-slate-400 hover:text-navy"
-            )}
-           >Mois</button>
+        
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-col gap-2">
+            <span className="micro-label ml-2">Campagne</span>
+            <select 
+              value={selectedCampaign}
+              onChange={(e) => setSelectedCampaign(e.target.value)}
+              className="bg-white border border-slate-100 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-widest outline-none focus:border-blue-600 transition-all text-navy"
+            >
+              <option value="all">Toutes les Campagnes</option>
+              {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+
+          <div className="flex bg-white p-1.5 rounded-[1.2rem] shadow-sm border border-slate-100">
+            {['today', 'week', 'month'].map((t: any) => (
+              <button 
+                key={t}
+                onClick={() => setTimeframe(t)}
+                className={clsx(
+                  "px-4 md:px-6 py-2 rounded-xl text-[10px] md:text-xs font-black uppercase tracking-wider transition-all",
+                  timeframe === t ? "bg-slate-900 text-white shadow-lg" : "text-slate-400 hover:text-navy"
+                )}
+              >
+                {t === 'today' ? "Aujourd'Hui" : t === 'week' ? 'Semaine' : 'Mois'}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Primary KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 md:gap-6">
         <KpiCard title="Chiffre d'Affaires" value={data.total_revenue.toLocaleString()} prefix="DH " icon="ti-currency-dollar" color="bg-blue-600 text-white" />
-        <KpiCard title="Volume Leads" value={data.total_orders} icon="ti-shopping-cart" color="bg-amber-500 text-white" />
-        <KpiCard title="Taux de Conf." value={data.confirmation_rate} suffix="%" icon="ti-circle-check" color="bg-emerald-500 text-white" />
-        <KpiCard title="Budget Dépensé" value={data.total_ads_spend.toLocaleString()} prefix="DH " icon="ti-chart-line" color="bg-slate-900 text-white" />
+        <KpiCard title="Profit Net" value={netProfit.toLocaleString()} prefix="DH " icon="ti-clover" color="bg-emerald-600 text-white" />
+        <KpiCard title="Volume Leads" value={data.total_orders} icon="ti-users-group" color="bg-slate-900 text-white" />
+        <KpiCard title="Budget Dépensé" value={data.total_ads_spend.toLocaleString()} prefix="DH " icon="ti-speakerphone" color="bg-rose-500 text-white" />
+        <KpiCard title="CPL Moyen" value={cpl} prefix="DH " icon="ti-target" color="bg-amber-500 text-white" />
         <KpiCard 
           title="ROI Global" 
           value={data.total_ads_spend > 0 ? (((data.total_revenue - data.total_ads_spend) / data.total_ads_spend) * 100).toFixed(0) : 0} 

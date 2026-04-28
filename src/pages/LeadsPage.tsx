@@ -72,8 +72,14 @@ const LeadsPage = () => {
   const [campaigns, setCampaigns] = useState<any[]>([]);
   const [activeFilters, setActiveFilters] = useState<any>({
     campaign_id: '',
-    source: ''
+    source: '',
+    assigned_to: '',
+    status: ''
   });
+
+  // Pagination for list view performance
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 30;
 
   useEffect(() => {
     fetchLeads();
@@ -99,6 +105,7 @@ const LeadsPage = () => {
     try {
       const res = await api.get('/leads', { params: activeFilters });
       setLeads(res.data.data || res.data);
+      setCurrentPage(1); // Reset page on filter change
     } catch (err) {
       console.error(err);
     } finally {
@@ -128,79 +135,103 @@ const LeadsPage = () => {
   };
 
   const filteredLeads = leads.filter(l => 
-    l.full_name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    l.phone_number.includes(searchTerm)
+    (l.full_name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    l.phone_number.includes(searchTerm))
   );
 
-  if (loading) return <div className="p-10 animate-pulse text-slate-400 font-black uppercase tracking-[3px] text-xs">Synchronisation des leads...</div>;
+  const totalPages = Math.ceil(filteredLeads.length / itemsPerPage);
+  const paginatedLeads = filteredLeads.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  if (loading && leads.length === 0) return <div className="p-10 animate-pulse text-slate-400 font-black uppercase tracking-[3px] text-xs">Synchronisation des leads...</div>;
 
   return (
     <div className="p-4 md:p-10 space-y-6 md:space-y-10 h-screen md:h-[calc(100vh-80px)] flex flex-col overflow-hidden animate-entry">
       {/* Search & Actions Bar */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 md:gap-6">
-        <div className="flex items-center gap-2 md:gap-4 bg-white p-1.5 md:p-2 rounded-[1.2rem] md:rounded-[1.5rem] shadow-sm border border-slate-100 w-fit">
-          <button 
-            onClick={() => setView('kanban')}
-            className={clsx(
-              "px-4 md:px-6 py-2 md:py-2.5 rounded-xl text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-2 transition-all",
-              view === 'kanban' ? "bg-navy text-white shadow-xl" : "text-slate-400 hover:text-navy"
-            )}
-          >
-            <i className="ti ti-layout-kanban text-lg"></i> <span className="hidden sm:inline">Kanban</span>
-          </button>
-          <button 
-            onClick={() => setView('list')}
-            className={clsx(
-              "px-4 md:px-6 py-2 md:py-2.5 rounded-xl text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-2 transition-all",
-              view === 'list' ? "bg-navy text-white shadow-xl" : "text-slate-400 hover:text-navy"
-            )}
-          >
-            <i className="ti ti-list text-lg"></i> <span className="hidden sm:inline">Liste</span>
-          </button>
-        </div>
-
-        <div className="flex-1 max-w-2xl relative w-full">
-          <i className="ti ti-search absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 text-xl"></i>
-          <input 
-            type="text" 
-            placeholder="Rechercher..." 
-            className="w-full bg-white border border-slate-200 rounded-[1.2rem] md:rounded-[1.5rem] py-3 md:py-4 pl-14 pr-6 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition-all font-medium text-sm md:text-base"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-
-        <div className="flex items-center gap-2 md:gap-4 overflow-x-auto pb-2 md:pb-0">
-          <div className="flex bg-white p-1.5 md:p-2 rounded-xl md:rounded-2xl shadow-sm border border-slate-100 whitespace-nowrap">
-             <select 
-               className="bg-transparent text-[9px] md:text-[10px] font-black uppercase tracking-widest px-2 md:px-4 outline-none border-r border-slate-100"
-               value={activeFilters.campaign_id}
-               onChange={e => setActiveFilters({...activeFilters, campaign_id: e.target.value})}
-             >
-                <option value="">Campagnes</option>
-                {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-             </select>
-             <select 
-               className="bg-transparent text-[9px] md:text-[10px] font-black uppercase tracking-widest px-2 md:px-4 outline-none"
-               value={activeFilters.source}
-               onChange={e => setActiveFilters({...activeFilters, source: e.target.value})}
-             >
-                <option value="">Sources</option>
-                <option value="meta">Meta Ads</option>
-                <option value="manuelle">Manuelle</option>
-             </select>
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex items-center gap-2 md:gap-4 bg-white p-2 rounded-[1.5rem] shadow-sm border border-slate-100 w-fit shrink-0">
+            <button 
+              onClick={() => setView('kanban')}
+              className={clsx(
+                "px-4 md:px-6 py-2.5 rounded-xl text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-2 transition-all",
+                view === 'kanban' ? "bg-navy text-white shadow-xl" : "text-slate-400 hover:text-navy"
+              )}
+            >
+              <i className="ti ti-layout-kanban text-lg"></i> <span>Kanban</span>
+            </button>
+            <button 
+              onClick={() => setView('list')}
+              className={clsx(
+                "px-4 md:px-6 py-2.5 rounded-xl text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-2 transition-all",
+                view === 'list' ? "bg-navy text-white shadow-xl" : "text-slate-400 hover:text-navy"
+              )}
+            >
+              <i className="ti ti-list text-lg"></i> <span>Liste</span>
+            </button>
           </div>
-          <button 
-            onClick={() => setCreateModalOpen(true)}
-            className="btn-primary flex items-center gap-3 px-4 md:px-8 h-12 md:h-14 whitespace-nowrap">
-            <i className="ti ti-plus text-xl"></i> <span className="hidden sm:inline">Nouveau Lead</span>
-          </button>
-          <button 
-            onClick={fetchLeads}
-            className="w-12 md:w-14 h-12 md:h-14 shrink-0 rounded-xl md:rounded-2xl bg-slate-900 text-white flex items-center justify-center hover:bg-navy transition-all"
-          >
-            <i className={clsx("ti ti-refresh text-xl md:text-2xl", loading && "animate-spin")}></i>
-          </button>
+
+          <div className="flex-1 lg:max-w-xl relative group">
+            <i className="ti ti-search absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 text-xl group-focus-within:text-blue-600 transition-colors"></i>
+            <input 
+              type="text" 
+              placeholder="Rechercher un lead par nom ou téléphone..." 
+              className="w-full bg-white border border-slate-200 rounded-[1.5rem] py-4 pl-14 pr-6 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition-all font-medium text-sm md:text-base"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          <div className="flex items-center gap-4">
+            <button 
+              onClick={() => setCreateModalOpen(true)}
+              className="flex-1 sm:flex-none btn-primary flex items-center justify-center gap-3 px-8 h-14 whitespace-nowrap">
+              <i className="ti ti-plus text-xl"></i> <span>Nouveau Lead</span>
+            </button>
+            <button 
+              onClick={fetchLeads}
+              className="w-12 h-12 md:w-14 md:h-14 shrink-0 rounded-2xl bg-slate-900 text-white flex items-center justify-center hover:bg-navy transition-all"
+            >
+              <i className={clsx("ti ti-refresh text-xl", loading && "animate-spin")}></i>
+            </button>
+          </div>
+        </div>
+
+        {/* Filters bar - Wrapping on mobile */}
+        <div className="flex flex-wrap items-center gap-4 bg-slate-50/50 p-2 rounded-[2rem] border border-slate-100">
+           <select 
+             className="flex-1 min-w-[150px] bg-white text-[10px] font-black uppercase tracking-widest px-6 py-3 rounded-xl outline-none border border-slate-200 shadow-sm"
+             value={activeFilters.campaign_id}
+             onChange={e => setActiveFilters({...activeFilters, campaign_id: e.target.value})}
+           >
+              <option value="">Toutes Campagnes</option>
+              {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+           </select>
+           <select 
+             className="flex-1 min-w-[150px] bg-white text-[10px] font-black uppercase tracking-widest px-6 py-3 rounded-xl outline-none border border-slate-200 shadow-sm"
+             value={activeFilters.assigned_to}
+             onChange={e => setActiveFilters({...activeFilters, assigned_to: e.target.value})}
+           >
+              <option value="">Tous les Agents</option>
+              <option value="1">Agent Amine</option>
+              <option value="2">Agent Sarah</option>
+           </select>
+           <select 
+             className="flex-1 min-w-[150px] bg-white text-[10px] font-black uppercase tracking-widest px-6 py-3 rounded-xl outline-none border border-slate-200 shadow-sm"
+             value={activeFilters.status}
+             onChange={e => setActiveFilters({...activeFilters, status: e.target.value})}
+           >
+              <option value="">Tous Statuts</option>
+              {STATUSES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+           </select>
+           <select 
+             className="flex-1 min-w-[150px] bg-white text-[10px] font-black uppercase tracking-widest px-6 py-3 rounded-xl outline-none border border-slate-200 shadow-sm"
+             value={activeFilters.source}
+             onChange={e => setActiveFilters({...activeFilters, source: e.target.value})}
+           >
+              <option value="">Toutes Sources</option>
+              <option value="meta">Meta Ads</option>
+              <option value="manuelle">Manuelle</option>
+           </select>
         </div>
       </div>
 
@@ -261,7 +292,7 @@ const LeadsPage = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
-                {filteredLeads.map((lead) => (
+                {paginatedLeads.map((lead) => (
                   <tr 
                     key={lead.id} 
                     className="hover:bg-slate-50/50 transition-all cursor-pointer group"
@@ -298,6 +329,30 @@ const LeadsPage = () => {
                 ))}
               </tbody>
             </table>
+          </div>
+          <div className="p-6 bg-slate-50/50 border-t border-slate-50 flex items-center justify-between">
+             <p className="micro-label opacity-40">Affichage de {paginatedLeads.length} sur {filteredLeads.length} leads</p>
+             <div className="flex items-center gap-2">
+                <button 
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(prev => prev - 1)}
+                  className="w-10 h-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-navy disabled:opacity-30"
+                >
+                   <i className="ti ti-chevron-left"></i>
+                </button>
+                <div className="flex items-center gap-1 font-black text-xs text-navy px-4">
+                   <span className="text-blue-600">{currentPage}</span>
+                   <span className="opacity-20 mx-1">/</span>
+                   <span>{totalPages || 1}</span>
+                </div>
+                <button 
+                  disabled={currentPage === totalPages || totalPages === 0}
+                  onClick={() => setCurrentPage(prev => prev + 1)}
+                  className="w-10 h-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-navy disabled:opacity-30"
+                >
+                   <i className="ti ti-chevron-right"></i>
+                </button>
+             </div>
           </div>
         </div>
       )}

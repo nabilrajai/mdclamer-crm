@@ -25,6 +25,7 @@ const STATUSES = [
 const LeadDrawer: React.FC<LeadDrawerProps> = ({ lead, isOpen, onClose, onStatusUpdate }) => {
   const [activeTab, setActiveTab] = React.useState('info');
   const [history, setHistory] = React.useState<any[]>([]);
+  const [ordersHistory, setOrdersHistory] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(false);
   const [formData, setFormData] = React.useState<any>({});
   const [newStatus, setNewStatus] = React.useState('');
@@ -33,7 +34,9 @@ const LeadDrawer: React.FC<LeadDrawerProps> = ({ lead, isOpen, onClose, onStatus
     product_name: '',
     quantity: 1,
     unit_price: 0,
-    total_price: 0
+    total_price: 0,
+    acompte: 0,
+    payment_method: 'cash'
   });
 
   React.useEffect(() => {
@@ -53,6 +56,9 @@ const LeadDrawer: React.FC<LeadDrawerProps> = ({ lead, isOpen, onClose, onStatus
   React.useEffect(() => {
     if (isOpen && lead?.id && activeTab === 'history') {
       api.get(`/leads/${lead.id}/history`).then(res => setHistory(res.data));
+    }
+    if (isOpen && lead?.id && activeTab === 'purchase') {
+      api.get(`/leads/${lead.id}/purchases`).then(res => setOrdersHistory(res.data)).catch(() => setOrdersHistory([]));
     }
   }, [isOpen, lead?.id, activeTab]);
 
@@ -93,14 +99,23 @@ const LeadDrawer: React.FC<LeadDrawerProps> = ({ lead, isOpen, onClose, onStatus
     setLoading(true);
     try {
       await api.post(`/leads/${lead.id}/purchase`, {
-        ...purchaseData,
-        total_price: purchaseData.quantity * purchaseData.unit_price
+        acompte: purchaseData.acompte,
+        payment_method: purchaseData.payment_method,
+        items: [
+          {
+            product_name: purchaseData.product_name,
+            quantity: purchaseData.quantity,
+            unit_price: purchaseData.unit_price,
+            is_machine: false
+          }
+        ]
       });
       onStatusUpdate?.();
       setActiveTab('info');
       alert('Vente enregistrée !');
     } catch (err) {
       console.error(err);
+      alert('Erreur lors de l\'enregistrement de la vente');
     } finally {
       setLoading(false);
     }
@@ -331,6 +346,24 @@ const LeadDrawer: React.FC<LeadDrawerProps> = ({ lead, isOpen, onClose, onStatus
                             <input type="number" className="w-full bg-white border border-slate-200 rounded-2xl py-4 px-6 outline-none shadow-sm font-semibold" value={purchaseData.unit_price} onChange={e => setPurchaseData({...purchaseData, unit_price: Number(e.target.value)})} />
                          </div>
                       </div>
+                      <div className="grid grid-cols-2 gap-6">
+                         <div className="space-y-2">
+                            <label className="micro-label ml-2">Acompte (DH)</label>
+                            <input type="number" className="w-full bg-white border border-slate-200 rounded-2xl py-4 px-6 outline-none shadow-sm font-semibold" value={purchaseData.acompte} onChange={e => setPurchaseData({...purchaseData, acompte: Number(e.target.value)})} />
+                         </div>
+                         <div className="space-y-2">
+                            <label className="micro-label ml-2">Méthode de Paiement</label>
+                            <select 
+                             className="w-full bg-white border border-slate-200 rounded-2xl py-4 px-6 outline-none shadow-sm font-semibold"
+                             value={purchaseData.payment_method}
+                             onChange={e => setPurchaseData({...purchaseData, payment_method: e.target.value})}
+                            >
+                               <option value="cash">Espèces</option>
+                               <option value="virement">Virement</option>
+                               <option value="check">Chèque</option>
+                            </select>
+                         </div>
+                      </div>
                       <div className="p-6 bg-navy text-white rounded-2xl flex justify-between items-center shadow-xl shadow-navy/20">
                          <span className="micro-label text-slate-400">Total à encaisser</span>
                          <span className="text-2xl font-black">{purchaseData.quantity * purchaseData.unit_price} DH</span>
@@ -342,6 +375,55 @@ const LeadDrawer: React.FC<LeadDrawerProps> = ({ lead, isOpen, onClose, onStatus
                       >
                          Valider la Vente
                       </button>
+                   </div>
+
+                   {/* Orders History Section */}
+                   <div className="space-y-6">
+                      <div className="flex items-center justify-between border-b border-slate-50 pb-4">
+                         <h4 className="micro-label text-navy flex items-center gap-2">
+                            <i className="ti ti-history text-lg"></i> Historique des Commandes
+                         </h4>
+                         <span className="bg-slate-100 text-slate-400 px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest">{ordersHistory.length} commande(s)</span>
+                      </div>
+                      
+                      <div className="space-y-4">
+                         {ordersHistory.length > 0 ? ordersHistory.map((order, idx) => (
+                           <div key={idx} className="p-6 bg-white border border-slate-100 rounded-[1.5rem] shadow-sm hover:shadow-xl transition-all">
+                              <div className="flex justify-between items-start mb-4">
+                                 <div>
+                                    <p className="text-xs font-black text-navy uppercase tracking-widest leading-none">Commande #{order.id}</p>
+                                    <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase">{new Date(order.purchase_date).toLocaleDateString()}</p>
+                                 </div>
+                                 <span className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-lg text-[9px] font-black uppercase tracking-widest">{order.payment_method}</span>
+                              </div>
+                              
+                              <div className="space-y-2 mb-4">
+                                 {order.items?.map((item: any, i: number) => (
+                                   <div key={i} className="flex justify-between items-center text-xs">
+                                      <span className="font-bold text-slate-600">{item.quantity}x {item.product_name}</span>
+                                      <span className="font-black text-navy">{item.total_price} DH</span>
+                                   </div>
+                                 ))}
+                              </div>
+                              
+                              <div className="pt-4 border-t border-slate-50 flex justify-between items-center">
+                                 <div className="flex flex-col">
+                                    <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Acompte payé</span>
+                                    <span className="text-xs font-bold text-emerald-600">{order.acompte} DH</span>
+                                 </div>
+                                 <div className="text-right">
+                                    <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Valeur Totale</span>
+                                    <p className="text-lg font-black text-navy">{order.total_value} DH</p>
+                                 </div>
+                              </div>
+                           </div>
+                         )) : (
+                           <div className="py-12 bg-slate-50/50 border border-dashed border-slate-100 rounded-[2rem] text-center">
+                              <i className="ti ti-shopping-cart-off text-3xl text-slate-200 mb-2 inline-block"></i>
+                              <p className="micro-label text-slate-400 font-black">Aucune commande passée</p>
+                           </div>
+                         )}
+                      </div>
                    </div>
                 </div>
               )}

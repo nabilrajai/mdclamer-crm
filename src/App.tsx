@@ -8,6 +8,7 @@ import DashboardPage from './pages/DashboardPage';
 import LeadsPage from './pages/LeadsPage';
 import CampaignsPage from './pages/CampaignsPage';
 import CampaignDetailsPage from './pages/CampaignDetailsPage';
+import OrdersPage from './pages/OrdersPage';
 import ClientsPage from './pages/ClientsPage';
 import CallCenterPage from './pages/CallCenterPage';
 import SettingsPage from './pages/SettingsPage';
@@ -86,6 +87,7 @@ export default function App() {
         
         <Route path="/" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
         <Route path="/leads" element={<ProtectedRoute><LeadsPage /></ProtectedRoute>} />
+        <Route path="/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
         <Route path="/clients" element={<ProtectedRoute><ClientsPage /></ProtectedRoute>} />
         <Route path="/campaigns" element={<ProtectedRoute roles={['admin']}><CampaignsPage /></ProtectedRoute>} />
         <Route path="/campaigns/:id" element={<ProtectedRoute roles={['admin']}><CampaignDetailsPage /></ProtectedRoute>} />

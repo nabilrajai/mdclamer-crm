@@ -5,6 +5,7 @@ import { clsx } from 'clsx';
 import api from '../api/axios';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
+import LeadDrawer from '../components/Leads/LeadDrawer';
 
 interface Offer {
   id: number;
@@ -56,6 +57,8 @@ const CampaignDetailsPage = () => {
   const [offerLeads, setOfferLeads] = useState<any[]>([]);
   const [leadsLoading, setLeadsLoading] = useState(false);
   const [currentOfferName, setCurrentOfferName] = useState('');
+  const [selectedLead, setSelectedLead] = useState<any>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   
   const leadFileInputRef = useRef<HTMLInputElement>(null);
   const adsFileInputRef = useRef<HTMLInputElement>(null);
@@ -115,7 +118,6 @@ const CampaignDetailsPage = () => {
     setCurrentOfferName(offerName);
     setIsLeadsModalOpen(true);
     try {
-      // Assuming endpoint exists for offer leads or we filter from leads
       const res = await api.get(`/leads?offer_id=${offerId}`);
       setOfferLeads(res.data.data || res.data);
     } catch (err) {
@@ -124,6 +126,11 @@ const CampaignDetailsPage = () => {
     } finally {
       setLeadsLoading(false);
     }
+  };
+
+  const openLeadDetails = (lead: any) => {
+    setSelectedLead(lead);
+    setDrawerOpen(true);
   };
 
   const handleFileUpload = (file: File, type: 'leads' | 'ads', offerId?: number) => {
@@ -594,28 +601,47 @@ const CampaignDetailsPage = () => {
       </div>
 
       {uploadLoading && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-navy/40 backdrop-blur-md">
-           <div className="bg-white p-12 rounded-[3.5rem] shadow-2xl flex flex-col items-center gap-8 w-full max-w-md mx-4">
-              <div className="relative w-24 h-24">
+        <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-navy/40 backdrop-blur-md px-4">
+           <div className="bg-white p-8 md:p-12 rounded-[2.5rem] md:rounded-[3.5rem] shadow-2xl flex flex-col items-center gap-6 md:gap-8 w-full max-w-md">
+              <div className="relative w-24 h-24 md:w-32 md:h-32">
                  <svg className="w-full h-full" viewBox="0 0 100 100">
-                    <circle className="text-slate-100 stroke-current" strokeWidth="8" cx="50" cy="50" r="40" fill="transparent"></circle>
+                    <circle className="text-slate-100 stroke-current" strokeWidth="6" cx="50" cy="50" r="44" fill="transparent"></circle>
                     <circle 
                       className="text-blue-600 stroke-current transition-all duration-300" 
-                      strokeWidth="8" 
-                      strokeDasharray={2 * Math.PI * 40}
-                      strokeDashoffset={2 * Math.PI * 40 * (1 - (uploadProgress.current / (uploadProgress.total || 1)))}
+                      strokeWidth="6" 
+                      strokeDasharray={2 * Math.PI * 44}
+                      strokeDashoffset={2 * Math.PI * 44 * (1 - (uploadProgress.current / (uploadProgress.total || 1)))}
                       strokeLinecap="round" 
-                      cx="50" cy="50" r="40" fill="transparent"
+                      cx="50" cy="50" r="44" fill="transparent"
                       transform="rotate(-90 50 50)"
                     ></circle>
                  </svg>
-                 <div className="absolute inset-0 flex items-center justify-center font-black text-navy text-xl">
+                 <div className="absolute inset-0 flex items-center justify-center font-black text-navy text-xl md:text-2xl">
                     {Math.round((uploadProgress.current / (uploadProgress.total || 1)) * 100)}%
                  </div>
               </div>
-              <div className="text-center space-y-2">
-                 <p className="text-navy font-black uppercase tracking-[3px] text-xs">Traitement des données</p>
-                 <p className="text-slate-400 font-bold text-[10px]">Ligne {uploadProgress.current} sur {uploadProgress.total || '...'}</p>
+              
+              <div className="w-full space-y-4">
+                <div className="text-center">
+                   <p className="text-navy font-black uppercase tracking-[3px] text-[10px] md:text-xs">Importation des leads...</p>
+                   <p className="text-slate-400 font-bold text-[10px] mt-1 italic">
+                     {uploadProgress.current} / {uploadProgress.total} entrées traitées
+                   </p>
+                </div>
+                
+                {/* Horizontal Progress Bar */}
+                <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                   <motion.div 
+                    initial={{ width: 0 }}
+                    animate={{ width: `${(uploadProgress.current / (uploadProgress.total || 1)) * 100}%` }}
+                    className="h-full bg-blue-600 rounded-full shadow-lg shadow-blue-600/20"
+                   />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 micro-label text-slate-400 animate-pulse">
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                Traitement en cours, ne fermez pas cette fenêtre
               </div>
            </div>
         </div>
@@ -729,7 +755,11 @@ const CampaignDetailsPage = () => {
                       </thead>
                       <tbody>
                         {offerLeads.map((lead: any) => (
-                          <tr key={lead.id} className="border-b border-slate-50/50 hover:bg-slate-50/30 transition-all">
+                          <tr 
+                            key={lead.id} 
+                            onClick={() => openLeadDetails(lead)}
+                            className="border-b border-slate-50/50 hover:bg-slate-50/30 transition-all cursor-pointer group"
+                          >
                             <td className="py-6 pr-4">
                               <div className="font-black text-navy text-sm">{lead.full_name}</div>
                               <div className="text-[10px] text-slate-400">{lead.email || 'Pas d\'email'}</div>
@@ -770,6 +800,15 @@ const CampaignDetailsPage = () => {
           </div>
         )}
       </AnimatePresence>
+      <LeadDrawer 
+        isOpen={drawerOpen} 
+        lead={selectedLead} 
+        onClose={() => setDrawerOpen(false)} 
+        onStatusUpdate={() => {
+          if (selectedOfferId) fetchOfferLeads(selectedOfferId, currentOfferName);
+          fetchDetails();
+        }}
+      />
     </div>
   );
 };

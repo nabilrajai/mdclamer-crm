@@ -23,6 +23,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       items: [
         { name: 'Dashboard', icon: 'ti-layout-dashboard', path: '/', roles: ['admin', 'agent'] },
         { name: 'Leads Base', icon: 'ti-users', path: '/leads', roles: ['admin', 'agent'] },
+        { name: 'Commandes', icon: 'ti-shopping-cart', path: '/orders', roles: ['admin', 'agent'] },
         { name: 'Clients CRM', icon: 'ti-id-badge-2', path: '/clients', roles: ['admin', 'agent'] },
       ]
     },
